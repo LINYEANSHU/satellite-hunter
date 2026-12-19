@@ -4,12 +4,11 @@ Skyfield 内部使用同一 SGP4 核心，但其时间系统、TEME→ITRF 转�
 大地坐标与地平坐标（az/el）均为独立实现，可有效交叉验证本项目
 自写的 GMST 旋转与观察角代码。
 
-运行方式：pytest tests/test_cross_validation.py（需要网络下载 de421.bsp；
-若已缓存到 tests/data 则离线可用）。
+运行方式：安装 requirements-test.txt 后运行 pytest tests/test_cross_validation.py。
+测试只用近地卫星、测站与内置时间尺度，不需行星星历或网络。
 """
 from __future__ import annotations
 
-import os
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -41,20 +40,12 @@ skyfield = pytest.importorskip("skyfield.api")
 
 @pytest.fixture(scope="module")
 def skyfield_earth():
-    from skyfield.api import Loader, wgs84
-
-    data_dir = os.path.join(os.path.dirname(__file__), "data")
-    os.makedirs(data_dir, exist_ok=True)
-    load = Loader(data_dir, verbose=False)
-    ts = load.timescale()
-    # de421.bsp 约 17MB，首次运行下载后缓存
-    eph = load("de421.bsp")
-    return ts, wgs84, eph
+    return skyfield.load.timescale(builtin=True), skyfield.wgs84
 
 
 def test_position_cross_check_skyfield(skyfield_earth):
     """与 Skyfield 对比 ISS 在多个时刻的地心距与星下点（<2km / <0.05°）。"""
-    ts, wgs84, _ = skyfield_earth
+    ts, wgs84 = skyfield_earth
     sat = Satrec.twoline2rv(
         "1 25544U 98067A   24060.54791435  .00021331  00000+0  38585-3 0  9995",
         "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537",
@@ -95,7 +86,7 @@ def test_position_cross_check_skyfield(skyfield_earth):
 
 def test_look_angle_cross_check_skyfield(skyfield_earth):
     """与 Skyfield 对比北京站看 ISS 的方位/仰角（<0.3°）。"""
-    ts, wgs84, _ = skyfield_earth
+    ts, wgs84 = skyfield_earth
     l1 = "1 25544U 98067A   24060.54791435  .00021331  00000+0  38585-3 0  9995"
     l2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537"
     mine = Satrec.twoline2rv(l1, l2)
@@ -127,9 +118,7 @@ def test_look_angle_cross_check_skyfield(skyfield_earth):
 
 def test_pass_prediction_cross_check_skyfield(skyfield_earth):
     """与 Skyfield find_events 对比 48h 过境次数与 AOS 时刻（<60s）。"""
-    from skyfield.api import wgs84
-
-    ts, wgs84, _ = skyfield_earth
+    ts, wgs84 = skyfield_earth
     l1 = "1 25544U 98067A   24060.54791435  .00021331  00000+0  38585-3 0  9995"
     l2 = "2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.72125391563537"
     mine = Satrec.twoline2rv(l1, l2)

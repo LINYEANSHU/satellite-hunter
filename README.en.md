@@ -52,6 +52,7 @@ Start each command block at the repository root. For the backend, activate the e
 
 ```sh
 cd backend
+python -m pip install -r requirements-test.txt
 python -m pytest -q
 python tests/benchmark_passes.py 7b3b134
 ```
