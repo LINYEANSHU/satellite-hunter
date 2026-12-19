@@ -1,9 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useFrameCallback } from './FrameDriver'
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points, Sphere, Vector3 } from 'three'
-import { useCatalogStore } from '../stores/catalogStore'
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Sphere, Vector3 } from 'three'
+import { useCatalogStore, type PositionSample } from '../stores/catalogStore'
 import { useTimeStore } from '../stores/gameStore'
+import { useStationStore } from '../stores/stationStore'
+import { KM_TO_UNIT } from './coords'
 
 /** 按类别的卫星点颜色 */
 const GROUP_COLORS: Record<string, string> = {
@@ -17,83 +19,81 @@ const GROUP_COLORS: Record<string, string> = {
   user_imported: '#fbbf24',
 }
 
-/**
- * 卫星点层：单 Points + 动态 BufferGeometry。
- * 每帧在最近两个服务端采样间插值（显示用），真实轨道始终由后端 SGP4 计算。
- */
-export default function SatelliteLayer({ onPick }: { onPick?: (noradId: number | null) => void }) {
-  const pointsRef = useRef<Points>(null)
-  const geomRef = useRef<BufferGeometry>(null)
-  const currentGroup = useCatalogStore((s) => s.currentGroup)
-  const baseColor = GROUP_COLORS[currentGroup] ?? '#38bdf8'
+/** 仅在采样或插值系数改变时更新，拾取始终使用当前显示的点序。 */
+export function createSatelliteBuffer(capacity = 2500) {
+  const geometry = new BufferGeometry()
+  const positions = new BufferAttribute(new Float32Array(capacity * 3), 3)
+  positions.setUsage(DynamicDrawUsage)
+  geometry.setAttribute('position', positions)
+  geometry.setDrawRange(0, 0)
+  geometry.boundingSphere = new Sphere(new Vector3(), 100)
+  const ids: number[] = []
+  let lastSamples: PositionSample[] | undefined
+  let lastAlpha = -1
 
-  const MAX = 2500
-  const { geometry, positionsAttr } = useMemo(() => {
-    const geometry = new BufferGeometry()
-    const positionsAttr = new BufferAttribute(new Float32Array(MAX * 3), 3)
-    positionsAttr.setUsage(DynamicDrawUsage)
-    geometry.setAttribute('position', positionsAttr)
-    // 固定包围球（场景单位：地球半径=1，最大视距 14）：该层 frustumCulled=false，
-    // 包围球只影响拾取的快速剔除；若不预置，three 每帧都会 computeBoundingSphere
-    // （O(N)），2500 点 × 60fps 纯属浪费。
-    geometry.boundingSphere = new Sphere(new Vector3(0, 0, 0), 100)
-    return { geometry, positionsAttr }
-  }, [])
-
-  useFrameCallback(() => {
-    const { samples } = useCatalogStore.getState()
-    if (!geomRef.current || samples.length === 0) return
-    const simT = useTimeStore.getState().now()
-
+  function update(samples: PositionSample[], simT: number) {
     const latest = samples[samples.length - 1]
     const prev = samples.length > 1 ? samples[0] : null
     const span = prev ? latest.t - prev.t : 0
+    const a = prev && span > 0 ? Math.min(1, Math.max(0, (simT - prev.t) / span)) : 1
+    if (lastSamples === samples && a === lastAlpha) return false
+    lastSamples = samples
+    lastAlpha = a
+    if (!latest) {
+      ids.length = 0
+      geometry.setDrawRange(0, 0)
+      return true
+    }
 
     let i = 0
     for (const [id, p1] of latest.byId) {
-      if (i >= MAX) break
+      if (i >= capacity) break
+      ids[i] = id
       let x = p1[0]
       let y = p1[1]
       let z = p1[2]
-      if (prev) {
+      if (prev && a < 1) {
         const p0 = prev.byId.get(id)
-        if (p0 && span > 0) {
-          const a = Math.min(1, Math.max(0, (simT - prev.t) / span))
+        if (p0) {
           x = p0[0] + (p1[0] - p0[0]) * a
           y = p0[1] + (p1[1] - p0[1]) * a
           z = p0[2] + (p1[2] - p0[2]) * a
         }
       }
       // ECEF(km) → 场景：缩放 + 轴映射 (x, y, z)_ecef → (x, z, -y)
-      positionsAttr.setXYZ(i, x / 6371.0, z / 6371.0, -y / 6371.0)
+      positions.setXYZ(i, x * KM_TO_UNIT, z * KM_TO_UNIT, -y * KM_TO_UNIT)
       i++
     }
+    ids.length = i
     geometry.setDrawRange(0, i)
-    positionsAttr.needsUpdate = true
-  })
+    if (i) {
+      positions.clearUpdateRanges()
+      positions.addUpdateRange(0, i * 3)
+      positions.needsUpdate = true
+    }
+    return true
+  }
+
+  return { geometry, update, ids }
+}
+
+/** 卫星点层仅对显示做插值，真实位置由后端 SGP4 计算。 */
+export default function SatelliteLayer({ onPick }: { onPick?: (noradId: number | null) => void }) {
+  const currentGroup = useCatalogStore((s) => s.currentGroup)
+  const baseColor = GROUP_COLORS[currentGroup] ?? '#38bdf8'
+  const { geometry, update, ids } = useMemo(() => createSatelliteBuffer(), [])
+  useFrameCallback(() => update(useCatalogStore.getState().samples, useTimeStore.getState().now()))
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!onPick) return
+    if (!onPick || useStationStore.getState().placementMode) return
+    const id = ids[e.index ?? -1]
+    if (id === undefined) return
     e.stopPropagation()
-    const idx = e.index ?? -1
-    if (idx < 0) return onPick(null)
-    // 从 drawRange 内的可见集合还原 norad id：重新遍历与渲染相同顺序
-    const { samples } = useCatalogStore.getState()
-    const latest = samples[samples.length - 1]
-    if (!latest) return
-    let i = 0
-    for (const id of latest.byId.keys()) {
-      if (i === idx) {
-        onPick(id)
-        return
-      }
-      i++
-    }
+    onPick(id)
   }
 
   return (
     <points
-      ref={pointsRef}
       geometry={geometry}
       onPointerDown={handlePointerDown}
       frustumCulled={false}

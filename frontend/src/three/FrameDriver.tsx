@@ -4,13 +4,13 @@ import { useThree } from '@react-three/fiber'
 /**
  * 混合帧驱动：替代 R3F 内置 rAF 循环（frameloop="never"）。
  *
- * rAF 可用（正常前台浏览器）→ 60fps 全速渲染；
- * rAF 被节流/暂停（遮挡标签页、某些嵌入环境）→ 自动降级为 setInterval 渲染，
- * 保证场景永不黑屏。渲染回调通过 useFrameCallback 注册。
+ * 相机和动态层变化时立即渲染，静止时每 500ms 兜底刷新异步纹理等变化。
+ * rAF 被节流时由定时器接管，隐藏页面不绘制。动态层在需要重绘时返回 true。
  */
-const callbacks = new Set<() => void>()
+type FrameCallback = () => boolean | void
+const callbacks = new Set<FrameCallback>()
 
-export function useFrameCallback(cb: () => void) {
+export function useFrameCallback(cb: FrameCallback) {
   useEffect(() => {
     callbacks.add(cb)
     return () => {
@@ -28,16 +28,33 @@ export default function FrameDriver({ hz = 20 }: { hz?: number }) {
     let raf = 0
     let rafFired = false
     let unmounted = false
+    const lastCamera = camera.matrixWorld.clone()
+    const lastProjection = camera.projectionMatrix.clone()
+    let idleDeadline = 0
+    let width = 0
+    let height = 0
 
     const tick = () => {
+      if (document.hidden) return
+      let changed = false
       if (unmounted) return
       callbacks.forEach((fn) => {
         try {
-          fn()
+          if (fn()) changed = true
         } catch (e) {
           // 单个回调失败不阻塞渲染
         }
       })
+      camera.updateMatrixWorld()
+      const canvas = gl.domElement
+      const time = performance.now()
+      if (!changed && time < idleDeadline && width === canvas.width && height === canvas.height
+        && lastCamera.equals(camera.matrixWorld) && lastProjection.equals(camera.projectionMatrix)) return
+      lastCamera.copy(camera.matrixWorld)
+      lastProjection.copy(camera.projectionMatrix)
+      width = canvas.width
+      height = canvas.height
+      idleDeadline = time + 500
       gl.render(scene, camera)
     }
 

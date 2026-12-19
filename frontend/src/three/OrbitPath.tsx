@@ -10,37 +10,39 @@ import { ecefToScene } from './coords'
 export default function OrbitPath() {
   const selectedId = useCatalogStore((s) => s.selectedId)
   const [points, setPoints] = useState<TrackPoint[]>([])
-  const [center, setCenter] = useState(0)
   const markerRef = useRef<Mesh>(null)
 
   useEffect(() => {
-    if (!selectedId) {
-      setPoints([])
-      return
+    setPoints([])
+    if (!selectedId) return
+    let active = true
+    let pending = false
+    let center = -Infinity
+    const refresh = async () => {
+      const simT = useTimeStore.getState().now()
+      if (pending || document.hidden || Math.abs(simT - center) <= 40 * 60 * 1000) return
+      pending = true
+      try {
+        const result = await orbitApi.track(selectedId, 95, 30, new Date(simT).toISOString())
+        if (active) {
+          setPoints(result.points)
+          center = simT
+        }
+      } catch {
+        // 暂时保留已有轨迹，下一次检查重试。
+      } finally {
+        pending = false
+      }
     }
-    const simT = useTimeStore.getState().now()
-    orbitApi
-      .track(selectedId, 95, 30, new Date(simT).toISOString())
-      .then((r) => {
-        setPoints(r.points)
-        setCenter(simT)
-      })
-      .catch(() => setPoints([]))
+    void refresh()
+    const timer = window.setInterval(refresh, 1000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
   }, [selectedId])
 
-  // 时间跳远后刷新轨道线
   useFrameCallback(() => {
-    if (selectedId && points.length && Math.abs(useTimeStore.getState().now() - center) > 40 * 60 * 1000) {
-      const sid = selectedId
-      const simT = useTimeStore.getState().now()
-      orbitApi
-        .track(sid, 95, 30, new Date(simT).toISOString())
-        .then((r) => {
-          setPoints(r.points)
-          setCenter(simT)
-        })
-        .catch(() => {})
-    }
     // 位置标记跟随插值位置
     if (markerRef.current && selectedId !== null) {
       const pos = getInterpolatedEcef(selectedId)
@@ -82,6 +84,11 @@ export default function OrbitPath() {
     g.setAttribute('position', new Float32BufferAttribute(verts, 3))
     return g
   }, [points])
+
+  useEffect(() => () => {
+    orbitGeom?.dispose()
+    trackGeom?.dispose()
+  }, [orbitGeom, trackGeom])
 
   if (!selectedId) return null
 

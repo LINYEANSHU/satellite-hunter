@@ -1,99 +1,74 @@
-**简体中文** · [English](README.en.md)
+**简体中文** · [English](README.en.md)　|　[运行当前源码](#从源码运行) · [Windows x64 旧版下载](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip)
 
-# Satellite Hunter · 地面站模拟
+<img src="assets/readme/hero.svg" width="100%" alt="Satellite Hunter 地面站模拟。2026 年 11 月 1 日北京站的 ISS 过境示例，最高仰角 49.6°">
 
-从选址建站到预测过境、追踪接收和分析录波：用真实轨道传播搭建自己的卫星观测网络。
+# 8 分 22 秒，能收到多少数据？
 
-<img src="assets/readme/hero.svg" width="100%" alt="Satellite Hunter · 地面站模拟">
+按封面这次预报，2026 年 11 月 1 日，国际空间站（ISS）在北京站的接收窗口约有 8 分 22 秒。在 **Satellite Hunter** 里，你可以把地面站建在自己的城市，算出下一次过境，看看从信号出现到消失能收下多少数据。接收过程由游戏模拟，无需无线电设备。
 
-[![CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml/badge.svg)](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-54775a.svg)](LICENSE)
+## 第一趟过境
 
-## Windows 桌面版
+1. **选址。** 进入存档，在「轨道探索」点「选址建站」，再点地球上的目标位置。保留默认的 5° 最小仰角。首站免费，自带鞭状天线和入门接收机。
+2. **找 ISS。** 在「空间站」分组搜索 `25544`，选中 **ISS (ZARYA)**。详情会列出本站未来 48 小时的过境时间、时长和最高仰角。
+3. **安排接收。** 点「建立接收任务」预约下一次可用过境，再到「任务控制」点「启动」。窗口开始前可以快进，临近时调回 1× 或 10×。
+4. **读懂信号。** 升到仰角门限时（AOS），留意信噪比、多普勒频移和数据量。降回门限后（LOS），查看任务结果。
 
-**[下载 Windows x64 便携版（ZIP）](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip)**
-
-完整解压 ZIP，再双击应用文件夹中的 `Satellite Hunter.exe`。EXE 会自动启动内置本地后端。进入轨道探索后，跟随新手指引选择卫星并建立地面站。
-
-气象及业余卫星目录可通过 SatNOGS 后台更新，气象目录另外支持 EUMETSAT。断网时可用随包提供的 52 条气象、154 条业余和 20 条空间站要素计算轨道与过境。侧栏的「太阳系」可离线查看行星、小行星和彗星，也可按编号向 JPL 补查。[数据与轨道模型](docs/public-orbital-catalogs.md)
-
-录波解码可选用单独安装的 [SatDump](docs/satdump.md)。
-
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="Satellite Hunter Windows 桌面版的轨道探索、新手指引和地球视图">
+下一趟试试换一副天线，或挑一次最高仰角更大的过境，比较两趟收下的数据量。[更多玩法与自动调度](docs/gameplay.md)
 
 <details>
-<summary>展开浏览器的桌面和手机界面</summary>
+<summary>查看游戏截图 · Windows 新手引导与浏览器界面</summary>
 
-<img src="assets/readme/current-desktop.png" width="100%" alt="Satellite Hunter 浏览器版的桌面轨道探索界面">
+<img src="assets/readme/windows-desktop.webp" width="100%" alt="Windows 版轨道探索界面的新手引导，背景为卫星目录、地球和时间控制栏">
 
-<img src="assets/readme/current-mobile.png" width="390" alt="Satellite Hunter 浏览器版的手机界面">
+<img src="assets/readme/current-desktop.png" width="100%" alt="桌面浏览器中的主菜单、地面站照片和存档列表">
+
+<img src="assets/readme/current-mobile.png" width="390" alt="手机宽度下的浏览器界面">
 
 </details>
 
-## 浏览器版
+## 从源码运行
 
-需要 Python 3.11+、Node.js 20+（CI 使用 Node 22）。SatDump 为可选外部程序，不是基础游玩的前置条件。
+准备 Python 3.11+（命令为 `python`）、Node.js 20+ 和支持 WebGL 的浏览器。首次安装依赖需要联网。在仓库根目录运行对应脚本。
 
-Windows 双击或在命令行运行：
+- Windows 使用 `scripts\dev.bat`，也可以直接双击该文件。
+- Git Bash、Linux 或 macOS 使用 `bash scripts/dev.sh`。
 
-```bat
-scripts\dev.bat
-```
+打开 [本地游戏](http://localhost:5273)。脚本也会启动 [本地 API](http://localhost:8000/docs)。存档、轨道缓存和录波默认保存在 `backend/data/`。
 
-Git Bash / Linux / macOS：
+**Windows 免安装版**也可直接[下载 v1.0.0 ZIP](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip)，完整解压后双击 `Satellite Hunter.exe`。这是较早的版本。当前源码提供离线目录，改进了卫星选取和轨道显示。搜索时按 Enter 立即查找，按 Esc 清空。
 
-```sh
-bash scripts/dev.sh
-```
+## 轨道怎么算，信号从哪来
 
-启动脚本安装依赖并启动后端 `http://localhost:8000`、前端 `http://localhost:5273`；浏览器打开后者。首次启动需要可用的依赖下载网络。
+**过境预报**使用公开轨道根数，在本机通过 SGP4 计算。封面曲线取自[随附的 ISS 根数](backend/app/data/orbit_seed/stations.json)，由[过境算法](backend/app/services/orbit/passes.py)计算。示例站点位于北纬 39.9042°、东经 116.4074°，海拔 43.5 米，仰角门限 5°。实际窗口随站址、日期和根数变化。
 
-创建存档 → 在探索页选择卫星 → 建立地面站 → 购买并安装设备 → 查看过境窗口并安排任务。
+- **离线观测。** 源码附带 52 条气象、154 条业余无线电和 20 条空间站组记录。启动前设置 `SH_ORBIT_OFFLINE=true` 可只用本地卫星根数。预测时刻离根数历元越远，误差通常越大。[目录来源、更新与太阳系模型](docs/public-orbital-catalogs.md)
+- **模拟接收。** 游戏用简化链路预算估算信噪比和数据量，标为 `SIMULATED_RF`。目前不支持实时 SDR 收信。
+- **真实录波。** 在「信号实验室」导入自己的 IQ 文件，检查波形、频谱和瀑布图。解码需另装 [SatDump](docs/satdump.md)。适配测试使用模拟程序，尚未验证真实解码。
 
-## 观测与经营
+<details>
+<summary>开发与验证 · 测试、过境性能基准、Windows 打包</summary>
 
-- **真实轨道，明确区分模拟**：公开 GP/TLE 数据由 SGP4 传播；接收模型使用标为 `SIMULATED_RF` 的链路预算与种子化抖动。价格、奖励和研究属于游戏机制。
-- **地面站网络**：选址、最小仰角、天线/接收机/转台设备、任务和研究相互影响。
-- **过境预报**：AOS/LOS、最高仰角、方位与多普勒帮助选择接收窗口。
-- **信号实验室**：检查 IQ 波形、频谱、瀑布图和星座统计；可把录波交给外部 SatDump 解码。
-- **九个页面**：主菜单、探索、地面站、设备、任务、信号实验室、百科、成就和设置；提供中英文与窄屏导航。
-
-设备目录和库存设备使用各自的数据结构，设备页可正常加载；创建存档、请求和解码能力状态都有反馈。快捷键尊重输入框与按钮，数字 `1`–`5` 对应时间栏五档速度。
-
-## 验证与开发
+以下命令分别从仓库根目录开始。后端使用启动脚本创建的虚拟环境，先在 Windows PowerShell 运行 `.\backend\.venv\Scripts\Activate.ps1`，或在 Linux / macOS 运行 `source backend/.venv/bin/activate`。
 
 ```sh
-# 从项目根目录执行；先安装对应目录依赖
 cd backend
 python -m pytest -q
+python tests/benchmark_passes.py 7b3b134
 ```
 
+[离线基准](backend/tests/benchmark_passes.py)需要本地 Git 历史包含 `7b3b134`。它用空间站组的 20 条记录对比三个预测场景，先核对过境起止时刻与峰值，再报告五轮计时的中位数。
+
 ```sh
-# 另开终端，从项目根目录执行
 cd frontend
 npm ci
 npm run test
 npm run build
 ```
 
-后端套件包含启动入口回归，前端现有 5 项测试通过，前端生产构建成功。真实本地 API 的浏览器检查覆盖九条路由的桌面/手机布局、设备目录、独立评审存档和时间快捷键。
+Windows x64 打包需要 Node.js 24 和 `uv`。在仓库根目录运行 [`node desktop/build.cjs`](desktop/build.cjs)，产物位于 `desktop/dist/`。[常规 CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml) · [桌面版 CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/windows-desktop.yml)
 
-在 Windows x64 上安装 Node.js 24 和 `uv`，从仓库根目录运行 [`node desktop/build.cjs`](desktop/build.cjs) 可重新打包桌面版，产物位于 `desktop/dist/`。
+</details>
 
-WebGL 浏览器验证使用 CPU SwiftShader，没有启用硬件 GPU；没有测试真实 SDR 收信或真实 SatDump 解码，后端适配测试使用 mock。正常浏览器的 3D 渲染后端由浏览器决定。
+[架构](docs/architecture.md) · [API](docs/api.md) · [轨道数据](docs/orbit-data.md) · [已知限制](docs/known-issues.md) · [作者 LINYEANSHU](https://github.com/LINYEANSHU)
 
-## 兼容与边界
-
-3D 地球需要 WebGL。轨道数据更新依赖网络，可使用缓存；TLE 有时效，旧根数不适合高精度预报。RF 模型是游戏近似，不能替代实测链路设计。实际录波解码需要单独安装 SatDump；历史模态框的完整焦点管理和实体触屏手势仍有完善空间。
-
-运行数据位于 `backend/data/`，不随代码提交。主项目 MIT 许可不改变外部程序、数据和图像的原有许可。
-
-## 文档与许可
-
-[玩法](docs/gameplay.md) · [架构](docs/architecture.md) · [API](docs/api.md) · [轨道数据](docs/orbit-data.md) · [SatDump](docs/satdump.md) · [已知边界](docs/known-issues.md)
-
-代码使用 [MIT](LICENSE)。SatDump 以独立进程集成并保留 GPL-3.0；SGP4、CelesTrak、NASA/Wikimedia 图像及其他来源的归属见 [许可与素材说明](docs/licenses.md) 及页面图像署名。
-
-## 贡献者
-
-- [LINYEANSHU](https://github.com/LINYEANSHU)
+代码采用 [MIT](LICENSE)。[SatNOGS 数据快照](backend/app/data/orbit_seed/SATNOGS-DATA.md)采用 CC BY-SA 4.0，独立运行的 SatDump 采用 GPL-3.0。其他来源见[许可与素材说明](docs/licenses.md)和游戏内图片署名。

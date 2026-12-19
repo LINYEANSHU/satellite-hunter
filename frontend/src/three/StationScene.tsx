@@ -46,11 +46,9 @@ function TrackingPedestal({ children }: { children: React.ReactNode }) {
     if (diff > Math.PI) diff -= Math.PI * 2
     if (diff < -Math.PI) diff += Math.PI * 2
     azGroup.current.rotation.y = cur + diff * 0.06
-    elGroup.current.rotation.z = THREE.MathUtils.lerp(
-      elGroup.current.rotation.z,
-      (-targetEl * Math.PI) / 180,
-      0.06,
-    )
+    const elevationDelta = (-targetEl * Math.PI) / 180 - elGroup.current.rotation.z
+    elGroup.current.rotation.z += elevationDelta * 0.06
+    return Math.abs(diff) > 0.0001 || Math.abs(elevationDelta) > 0.0001
   })
 
   return (

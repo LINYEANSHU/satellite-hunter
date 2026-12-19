@@ -1,6 +1,18 @@
 """Phase 0 基础测试：健康检查与能力探测。"""
 from __future__ import annotations
 
+import sys
+
+from app.api.routes.system import _probe
+
+
+def test_probe_keeps_version_when_stderr_contains_invalid_bytes():
+    cmd = [sys.executable, "-c", "import sys; print('SatDump 1.2.3'); sys.stderr.buffer.write(bytes([255]))"]
+    ok, output = _probe(cmd)
+    assert ok
+    assert "SatDump 1.2.3" in output
+    assert "\ufffd" in output
+
 
 def test_health(client):
     r = client.get("/api/health")

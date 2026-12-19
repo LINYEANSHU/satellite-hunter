@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useFrameCallback } from './FrameDriver'
 import { AdditiveBlending, BackSide, ShaderMaterial, TextureLoader, Vector3 } from 'three'
@@ -7,7 +7,6 @@ import { useTimeStore } from '../stores/gameStore'
 
 const DAY_TEX = '/textures/earth-blue-marble.jpg'
 const NIGHT_TEX = '/textures/earth-night.jpg'
-const BUMP_TEX = '/textures/earth-topology.png'
 
 const earthVert = /* glsl */ `
   varying vec2 vUv;
@@ -74,15 +73,17 @@ export default function Earth({ onPointerDown }: { onPointerDown?: (e: ThreeEven
     return {
       day: loader.load(DAY_TEX),
       night: loader.load(NIGHT_TEX),
-      bump: loader.load(BUMP_TEX),
     }
   }, [])
+  useEffect(() => () => {
+    textures.day.dispose()
+    textures.night.dispose()
+  }, [textures])
 
   const uniforms = useMemo(
     () => ({
       dayTex: { value: textures.day },
       nightTex: { value: textures.night },
-      bumpTex: { value: textures.bump },
       sunDir: { value: sun },
     }),
     [textures, sun],

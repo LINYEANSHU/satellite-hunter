@@ -26,8 +26,8 @@ export default function GlobeScene() {
 
   const handleEarthPointer = useCallback((e: ThreeEvent<PointerEvent>) => {
     const { placementMode } = useStationStore.getState()
+    e.stopPropagation() // 地球会遮挡背面的卫星
     if (!placementMode) return
-    e.stopPropagation()
     const { lat, lon } = sceneToLatLon(e.point.clone())
     window.dispatchEvent(new CustomEvent('sh:place-station', { detail: { lat, lon } }))
   }, [])
@@ -44,6 +44,7 @@ export default function GlobeScene() {
       frameloop="never"
       gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
       dpr={[1, 2]}
+      onCreated={({ raycaster }) => { raycaster.params.Points.threshold = 0.025 }}
       data-testid="globe-canvas"
     >
       <color attach="background" args={['#04070d']} />

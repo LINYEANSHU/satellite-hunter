@@ -98,6 +98,46 @@ def test_peak_range_finds_next_complete_matching_pass(iss_sat):
     assert abs((remaining[0].aos - matching[1].aos).total_seconds()) <= 1
 
 
+def test_first_pass_spanning_scan_chunks_matches_full_forecast(iss_sat):
+    # 把首个过境的最高点放在第 256 个采样附近，验证分段不会截断过境。
+    first = passes_mod.predict_passes(iss_sat, 25544, *BEIJING, START, START + timedelta(hours=24))[0]
+    start = first.tca - timedelta(seconds=256 * 30)
+    end = start + timedelta(hours=72)
+    full = passes_mod.predict_passes(iss_sat, 25544, *BEIJING, start, end, peak_elevation_range=(23, 26))
+    assert full and full[0].aos < first.tca < full[0].los
+    assert passes_mod.predict_passes(
+        iss_sat, 25544, *BEIJING, start, end, max_passes=1, peak_elevation_range=(23, 26)
+    ) == full[:1]
+
+
+def test_partial_window_is_not_extended_to_next_coarse_sample(iss_sat):
+    end = START + timedelta(seconds=347)
+    partial = passes_mod.predict_passes(iss_sat, 25544, *BEIJING, START, end)
+    assert len(partial) == 1 and partial[0].los == end
+    assert not passes_mod.predict_passes(
+        iss_sat, 25544, *BEIJING, START, end, peak_elevation_range=(0, 90)
+    )
+
+
+@pytest.mark.parametrize("station", [BEIJING, (-33.9, 151.2, 0.05), (89.9, -134.5, 0.0)])
+def test_refinement_matches_full_look_angles(iss_sat, station):
+    start = START + timedelta(hours=23, minutes=59, microseconds=123456)
+    ecef = tf.geodetic_to_ecef(*station)
+    jd0, fr0 = tf.jday_utc(start)
+    observe = passes_mod._observer(iss_sat, ecef, tf.station_enu_matrix(ecef), jd0, fr0)
+    times = np.array([0.0, 17.5, 61.75, 86500.25])
+    el, az = passes_mod._elevation_series(iss_sat, ecef, times, jd0, fr0)
+    for i, seconds in enumerate(times):
+        jd, fr = tf.jday_utc(start + timedelta(seconds=float(seconds)))
+        err, r, v = iss_sat.sgp4(jd, fr)
+        assert not err
+        position, velocity = tf.teme_to_ecef(r, v, tf.gmst_deg(jd + fr))
+        expected = tf.look_angles(ecef, position, velocity)
+        pair = (expected.elevation_deg, expected.azimuth_deg)
+        assert (el[i], az[i]) == pytest.approx(pair, abs=1e-8)
+        assert observe(float(seconds)) == pytest.approx(pair, abs=1e-8)
+
+
 def test_propagator_positions(iss_sat):
     from app.services.orbit.omm import SatEntry
 

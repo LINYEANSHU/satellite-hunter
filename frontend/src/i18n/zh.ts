@@ -73,6 +73,7 @@ const zh = {
     n: '{n} 颗',
     stale: '·缓存过期',
     searchPh: '搜索名称或目录号…',
+    clearSearch: '清空搜索（Esc）',
     dataAge: '数据 {h}h 前',
     notLoaded: '数据未加载',
     bundled: '随包快照',

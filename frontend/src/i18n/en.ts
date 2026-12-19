@@ -75,6 +75,7 @@ const en: typeof zh = {
     n: '{n} sats',
     stale: '· cache stale',
     searchPh: 'Search name or NORAD id…',
+    clearSearch: 'Clear search (Esc)',
     dataAge: 'data {h}h old',
     notLoaded: 'data not loaded',
     bundled: 'bundled snapshot',

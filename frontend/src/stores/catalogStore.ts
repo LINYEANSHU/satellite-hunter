@@ -141,7 +141,9 @@ export const useCatalogStore = create<CatalogStore>((set, get) => ({
       const ts = useTimeStore.getState()
       const lastT = get().samples[get().samples.length - 1]?.t ?? 0
       // 暂停时位置不变：仅当时间被跳转（与最后采样差 > 1.5s）时重新计算
-      const needFetch = (!get().search || !get().loading) && (!ts.paused || Math.abs(ts.now() - lastT) > 1500)
+      // 空 ids 会让后端返回整组，搜索无结果时必须保持地球为空。
+      const hasTargets = !get().search || (!get().loading && get().satellites.length > 0)
+      const needFetch = !document.hidden && hasTargets && (!ts.paused || Math.abs(ts.now() - lastT) > 1500)
       if (needFetch) {
         const { currentGroup, search } = get()
         try {

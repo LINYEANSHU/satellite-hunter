@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useThree } from '@react-three/fiber'
 import { useFrameCallback } from './FrameDriver'
 import { CanvasTexture, Group, Mesh } from 'three'
@@ -26,7 +26,7 @@ export default function SelectionMarker() {
 
   const { texture, aspect } = useMemo(() => {
     // 无 DOM 环境保护（单测/SSR 不建纹理）
-    if (typeof document === 'undefined') return { texture: null, aspect: 4 }
+    if (selectedId === null || typeof document === 'undefined') return { texture: null, aspect: 4 }
     const label = sat ? (sat.name.length > 22 ? sat.name.slice(0, 21) + '…' : sat.name) : ''
     const text = `${label} · ${selectedId ?? ''}`.trim()
     const canvas = document.createElement('canvas')
@@ -47,14 +47,16 @@ export default function SelectionMarker() {
     ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2)
     return { texture: new CanvasTexture(canvas), aspect: canvas.width / canvas.height }
   }, [sat?.name, selectedId])
+  useEffect(() => () => texture?.dispose(), [texture])
 
   useFrameCallback(() => {
     const g = groupRef.current
     if (!g || selectedId === null) return
     const pos = getInterpolatedEcef(selectedId)
     if (!pos) {
+      const changed = g.visible
       g.visible = false
-      return
+      return changed
     }
     g.visible = true
     const v = ecefToScene(pos[0], pos[1], pos[2])
@@ -65,6 +67,7 @@ export default function SelectionMarker() {
       const pulse = 1 + 0.14 * Math.sin(performance.now() / 280)
       ringRef.current.scale.setScalar(pulse)
     }
+    return true
   })
 
   if (selectedId === null) return null

@@ -37,6 +37,8 @@ def _probe(cmd: list[str], timeout: float = 10.0) -> tuple[bool, str]:
             cmd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             shell=False,
         )

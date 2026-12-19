@@ -1,99 +1,74 @@
-[简体中文](README.md) · **English**
+[简体中文](README.md) · **English**　|　[Run from source](#run-from-source) · [Windows x64 legacy ZIP](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip)
 
-# Satellite Hunter · Ground-station simulator
+<img src="assets/readme/hero-en.svg" width="100%" alt="Satellite Hunter ground station simulator. An example ISS pass over Beijing on 1 November 2026 peaks at 49.6° elevation.">
 
-Build a satellite-observation network: place ground stations, predict passes, track reception and inspect recordings using real orbital propagation.
+# What can you capture in 8 minutes and 22 seconds?
 
-<img src="assets/readme/hero-en.svg" width="100%" alt="Satellite Hunter · Ground-station simulator">
+That’s roughly how long the International Space Station (ISS) stays above the Beijing station’s elevation limit in the forecast for 1 November 2026. In **Satellite Hunter**, you can put a station in your own city, predict the next pass and see how much data you can collect before the signal fades. The game simulates reception, so you can play without a radio.
 
-[![CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml/badge.svg)](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml)
-[![MIT](https://img.shields.io/badge/license-MIT-54775a.svg)](LICENSE)
+## Your first pass
 
-## Windows desktop app
+1. **Pick a site.** Open a save, choose **Place station** in Orbit Explorer and click the globe. Keep the default minimum elevation of 5°. Your first station is free and comes with a whip antenna and a starter receiver.
+2. **Find the ISS.** Search for `25544` in **Space Stations** and select **ISS (ZARYA)**. The details panel shows pass times, durations and peak elevations for the next 48 hours at your site.
+3. **Schedule a pass.** Choose **Create capture task** to book the next available pass. In **Mission Control**, click **Start**. Fast-forward while you wait, then switch back to 1× or 10× just before the pass.
+4. **Follow the signal.** As the ISS crosses your elevation limit at acquisition of signal (AOS), watch the signal-to-noise ratio, Doppler shift and data counter. Check your results after loss of signal (LOS).
 
-**[Download for Windows x64 (portable ZIP)](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip)**
-
-Extract the entire ZIP, then double-click `Satellite Hunter.exe` inside the app folder. It starts the bundled local backend automatically. Open Orbit Explorer and follow the tutorial to select a satellite and build a ground station.
-
-Weather and amateur orbital catalogs refresh in the background using SatNOGS, with EUMETSAT as an additional weather source. The game bundles 52 weather, 154 amateur and 20 station element sets for offline positions and pass predictions. The Solar System view uses bundled JPL data and offers optional lookup by designation. [Sources and orbital models](docs/public-orbital-catalogs.md)
-
-Install [SatDump](docs/satdump.md) separately if you want to decode recordings.
-
-<img src="assets/readme/windows-desktop.webp" width="100%" alt="Satellite Hunter for Windows showing the Orbit Explorer with its tutorial and globe view">
+Try a different antenna or a pass with a higher peak elevation. How much did the data total change? [Gameplay and automatic scheduling](docs/gameplay.md)
 
 <details>
-<summary>Show the desktop and mobile browser layouts</summary>
+<summary>See the Windows tutorial and browser screenshots</summary>
 
-<img src="assets/readme/current-desktop.png" width="100%" alt="Satellite Hunter Orbit Explorer in a desktop browser">
+<img src="assets/readme/windows-desktop.webp" width="100%" alt="Windows tutorial over the Orbit Explorer globe, satellite catalog and time controls">
 
-<img src="assets/readme/current-mobile.png" width="390" alt="Satellite Hunter in a mobile browser">
+<img src="assets/readme/current-desktop.png" width="100%" alt="Desktop browser showing the main menu, ground station photos and saved games">
+
+<img src="assets/readme/current-mobile.png" width="390" alt="Narrow browser layout on a phone-sized screen">
 
 </details>
 
-## Run in your browser
+## Run from source
 
-Use Python 3.11+ and Node.js 20+ (CI uses Node 22). SatDump is an optional external tool, not a prerequisite for the basic game.
+You’ll need Python 3.11+ available as `python`, Node.js 20+ and a WebGL browser. The first launch downloads dependencies. From the repository root, run the script for your platform.
 
-On Windows, double-click or run:
+- On Windows, run `scripts\dev.bat` or double-click the file.
+- On Git Bash, Linux or macOS, run `bash scripts/dev.sh`.
 
-```bat
-scripts\dev.bat
-```
+Open the [local game](http://localhost:5273). The script also starts the [local API](http://localhost:8000/docs). Saves, cached orbital data and recordings default to `backend/data/`.
 
-On Git Bash, Linux or macOS:
+**Portable Windows build.** [Download the v1.0.0 ZIP](https://github.com/LINYEANSHU/satellite-hunter/releases/download/windows-v1.0.0/satellite-hunter-windows-x64.zip), extract the entire archive and open `Satellite Hunter.exe`. This is an older release. Run the current source for the bundled offline catalogs, updated satellite picking and orbit display, and search shortcuts. Enter searches immediately and Esc clears the field.
 
-```sh
-bash scripts/dev.sh
-```
+## Where the orbit and signal come from
 
-The scripts install dependencies and start the backend at `http://localhost:8000` and frontend at `http://localhost:5273`. Open the frontend. Initial setup needs network access to download dependencies.
+**Pass forecasts** use public orbital elements and run locally with SGP4. The curve above comes from the [bundled ISS elements](backend/app/data/orbit_seed/stations.json) and the [pass predictor](backend/app/services/orbit/passes.py). The example station sits at 39.9042° N, 116.4074° E and 43.5 m altitude, with a 5° elevation limit. Your forecast depends on the site, date and elements.
 
-Create a save → choose a satellite → build a station → buy and install equipment → inspect a pass window and schedule a mission.
+- **Offline tracking.** The source includes 52 weather, 154 amateur radio and 20 space station group records. Set `SH_ORBIT_OFFLINE=true` before launch to use only local satellite elements. Forecast accuracy generally declines farther from the element epoch. [Catalog sources, updates and Solar System models](docs/public-orbital-catalogs.md)
+- **Simulated reception.** A simplified link budget estimates signal quality and data yield under the label `SIMULATED_RF`. Live SDR reception is unavailable.
+- **Real recordings.** Import your own IQ file into **Signal Lab** to inspect waveforms, spectra and waterfalls. Decoding requires a separate [SatDump installation](docs/satdump.md). Adapter tests use a mock executable. Real decoding remains unverified.
 
-## Observation and progression
+<details>
+<summary>Development · Tests, pass prediction benchmark and Windows builds</summary>
 
-- **Real orbits, labeled simulation**: CelesTrak GP/TLE data is propagated with SGP4. Reception uses a link-budget model and seeded jitter marked `SIMULATED_RF`; prices, rewards and research are game mechanics.
-- **Station networks**: location, elevation mask, antennas, receivers, rotators, missions and research affect results.
-- **Pass prediction**: AOS/LOS, peak elevation, azimuth and Doppler help select reception windows.
-- **Signal laboratory**: inspect IQ waveforms, spectra, waterfalls and constellation statistics, or send a recording to external SatDump for decoding.
-- **Nine pages**: menu, explorer, stations, equipment, missions, signal lab, codex, achievements and settings, with Chinese/English and narrow-screen navigation.
-
-Catalog definitions and owned equipment use their proper data shapes, so equipment loads correctly. Save creation, requests and decoder availability show meaningful status. Shortcuts respect inputs/buttons; `1`–`5` match the five time-speed controls.
-
-## Verify and develop
+Start each command block at the repository root. For the backend, activate the environment created by the launch script with `.\backend\.venv\Scripts\Activate.ps1` in Windows PowerShell or `source backend/.venv/bin/activate` on Linux or macOS.
 
 ```sh
-# From the repository root, after installing backend dependencies
 cd backend
 python -m pytest -q
+python tests/benchmark_passes.py 7b3b134
 ```
 
+The [offline benchmark](backend/tests/benchmark_passes.py) needs commit `7b3b134` in your local Git history. It compares three forecast scenarios across 20 bundled space station records, checks pass boundaries and peaks, then reports median times over five runs.
+
 ```sh
-# Another terminal, starting at the repository root
 cd frontend
 npm ci
 npm run test
 npm run build
 ```
 
-The backend suite includes a launcher regression; the existing five frontend tests and production build pass. Browser checks against a real local API cover all nine routes at desktop/phone widths, populated equipment, isolated review saves and time shortcuts.
+To package the Windows x64 app, install Node.js 24 and `uv`. Run [`node desktop/build.cjs`](desktop/build.cjs) from the repository root. Output goes to `desktop/dist/`. [CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/ci.yml) · [Desktop CI](https://github.com/LINYEANSHU/satellite-hunter/actions/workflows/windows-desktop.yml)
 
-To package the desktop app, run [`node desktop/build.cjs`](desktop/build.cjs) from the repository root on Windows x64 with Node.js 24 and `uv`. Output goes to `desktop/dist/`.
+</details>
 
-WebGL verification used CPU SwiftShader without hardware GPU acceleration. Real SDR reception and real SatDump decoding were not tested; adapter tests use mocks. Ordinary browsers choose their own 3D rendering backend.
+[Architecture](docs/architecture.md) · [API](docs/api.md) · [Orbit data](docs/orbit-data.md) · [Known limits](docs/known-issues.md) · [Author LINYEANSHU](https://github.com/LINYEANSHU)
 
-## Compatibility and limits
-
-The globe requires WebGL. Orbital refresh needs a network connection and can use caches; old TLEs are unsuitable for precise prediction. The RF model is a game approximation, not measured link engineering. Decoding recordings requires a separate SatDump installation. Full focus management in legacy dialogs and physical touch gestures still need further work.
-
-Runtime data lives in `backend/data/` and is excluded from source commits. The main MIT license does not replace licenses for external programs, data or images.
-
-## Documentation and license
-
-[Gameplay](docs/gameplay.md) · [Architecture](docs/architecture.md) · [API](docs/api.md) · [Orbit data](docs/orbit-data.md) · [SatDump](docs/satdump.md) · [Known limits](docs/known-issues.md)
-
-Code is [MIT](LICENSE). External SatDump retains GPL-3.0. SGP4, CelesTrak, NASA/Wikimedia imagery and other source attribution remain in [licenses and assets](docs/licenses.md) and the in-app image credits.
-
-## Contributors
-
-- [LINYEANSHU](https://github.com/LINYEANSHU)
+The code uses the [MIT license](LICENSE). [SatNOGS snapshots](backend/app/data/orbit_seed/SATNOGS-DATA.md) use CC BY-SA 4.0. SatDump runs separately under GPL-3.0. See [third-party credits](docs/licenses.md) and in-game image credits for other sources.

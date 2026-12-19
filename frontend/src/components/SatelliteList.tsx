@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { useCatalogStore } from '../stores/catalogStore'
 import { useLang, fmt } from '../i18n'
+import Icon from './Icon'
 
 /** 左侧面板：分组切换 + 搜索 + 卫星列表。 */
 export default function SatelliteList() {
@@ -23,10 +25,11 @@ export default function SatelliteList() {
     refreshGroup,
     startPolling,
     loadSatellites,
-  } = useCatalogStore()
+  } = useCatalogStore(useShallow(({ samples: _samples, pollTimer: _timer, ...catalog }) => catalog))
   const { t, lang } = useLang()
 
   const [searchInput, setSearchInput] = useState(search)
+  const inputRef = useRef<HTMLInputElement>(null)
   const debounceRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -70,10 +73,12 @@ export default function SatelliteList() {
   const groupLabel = (key: string, fallback: string) =>
     (t.groups as Record<string, string>)[key] ?? fallback
 
-  const onSearchChange = (v: string) => {
+  const onSearchChange = (v: string, immediate = false) => {
     setSearchInput(v)
     if (debounceRef.current) window.clearTimeout(debounceRef.current)
-    debounceRef.current = window.setTimeout(() => setSearch(v), 400)
+    if (v === search) return
+    if (immediate || !v) setSearch(v)
+    else debounceRef.current = window.setTimeout(() => setSearch(v), 400)
   }
 
   return (
@@ -111,14 +116,33 @@ export default function SatelliteList() {
 
       {/* 搜索 */}
       <div className="p-2 ">
-        <input
-          className="input"
-          placeholder={t.satList.searchPh}
-          aria-label={t.satList.searchPh}
-          value={searchInput}
-          onChange={(e) => onSearchChange(e.target.value)}
-          data-testid="sat-search"
-        />
+        <div className="relative">
+          <input
+            ref={inputRef}
+            className="input pr-8"
+            placeholder={t.satList.searchPh}
+            aria-label={t.satList.searchPh}
+            aria-keyshortcuts="Enter Escape"
+            value={searchInput}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return
+              if (e.key === 'Enter') onSearchChange(searchInput, true)
+              if (e.key === 'Escape') onSearchChange('')
+            }}
+            data-testid="sat-search"
+          />
+          {searchInput && (
+            <button
+              className="absolute inset-y-0 right-0 w-8 grid place-items-center text-ink-dim hover:text-signal"
+              aria-label={t.satList.clearSearch}
+              title={t.satList.clearSearch}
+              onClick={() => { onSearchChange(''); inputRef.current?.focus() }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
+        </div>
         <div className="flex items-start justify-between gap-2 mt-2 text-xs text-ink-dim">
           <div data-testid="catalog-source" className="min-w-0 space-y-0.5">
             <div className="break-words">{source?.replace(' + local cache', t.satList.plusCache) ?? t.satList.notLoaded}</div>
@@ -147,6 +171,7 @@ export default function SatelliteList() {
               selectedId === s.norad_id ? 'bg-signal/10 border-l-2 border-l-signal' : ''
             }`}
             onClick={() => select(selectedId === s.norad_id ? null : s.norad_id)}
+            aria-pressed={selectedId === s.norad_id}
             data-testid={`sat-${s.norad_id}`}
           >
             <span className="text-[13px] text-ink truncate">{s.name || `NORAD ${s.norad_id}`}</span>

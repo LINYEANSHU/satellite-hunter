@@ -1,92 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="1200" height="360" viewBox="0 0 1200 360"
-     role="img" aria-labelledby="hero-title hero-desc">
-  <title id="hero-title">Satellite Hunter: Ground Station</title>
-  <desc id="hero-desc">Earth with two satellite orbits on a deep-space background, a ground station with its coverage footprint, a pass link and countdown; the project name and one-line pitch on the left.</desc>
-
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">Satellite Hunter · Ground station simulator</title>
+  <desc id="desc">A ground antenna tracks the International Space Station. A simulated pass over Beijing rises from 5° to 49.6° elevation and returns to 5°.</desc>
   <defs>
-    <clipPath id="earth-clip">
-      <circle cx="940" cy="470" r="260"/>
-    </clipPath>
+    <clipPath id="canvas"><rect width="1200" height="420" rx="22"/></clipPath>
+    <g id="array">
+      <path d="M0 4V64" stroke="#f6f0df" stroke-width="3"/>
+      <path d="M-17 12H-3V65H-17ZM3 12H17V65H3Z" fill="#edbb70"/>
+      <path d="M-17 20H17M-17 29H17M-17 38H17M-17 47H17M-17 56H17"
+            stroke="#091c29" stroke-opacity=".65" stroke-width="1.5"/>
+    </g>
+    <g id="arrays">
+      <use xlink:href="#array" x="-111"/><use xlink:href="#array" x="-66"/>
+      <use xlink:href="#array" x="66"/><use xlink:href="#array" x="111"/>
+    </g>
+    <!-- 61 equally spaced SGP4 elevation samples, ISS 25544, 2026-11-01 UTC.
+         Beijing 39.9042 N, 116.4074 E, altitude 43.5 m. Mask 5 degrees.
+         Source: backend/app/data/orbit_seed/stations.json and predict_passes().
+         x = 720 + 400 * elapsed / duration, y = 335 - 3.25 * (elevation - 5). -->
+    <path id="pass" d="M720 335.1 726.7 332.9 733.3 330.6 740 328.2 746.7 325.7 753.3 323.1
+      760 320.4 766.7 317.6 773.3 314.5 780 311.4 786.7 308 793.3 304.4 800 300.6
+      806.7 296.5 813.3 292.2 820 287.5 826.7 282.5 833.3 277 840 271.2 846.7 264.8
+      853.3 258 860 250.6 866.7 242.8 873.3 234.5 880 225.8 886.7 217.1 893.3 208.7
+      900 201.1 906.7 195 913.3 191.2 920 190.1 926.7 191.9 933.3 196.4 940 202.9
+      946.7 210.7 953.3 219.2 960 227.9 966.7 236.4 973.3 244.6 980 252.2 986.7 259.4
+      993.3 266.1 1000 272.3 1006.7 278 1013.3 283.3 1020 288.2 1026.7 292.8 1033.3 297
+      1040 301 1046.7 304.8 1053.3 308.3 1060 311.6 1066.7 314.7 1073.3 317.7 1080 320.5
+      1086.7 323.2 1093.3 325.7 1100 328.2 1106.7 330.6 1113.3 332.8 1120 335"/>
   </defs>
+  <g clip-path="url(#canvas)">
+    <rect width="1200" height="420" fill="#091c29"/>
+    <path d="M0 349L101 329 141 340 239 321 337 339 441 302 488 313 551 288 612 290 681 319 728 351H0Z" fill="#102e3b"/>
+    <path d="M0 346L165 338 242 345 314 331 417 336 472 322 520 319 584 312 656 332 690 352H0Z" fill="#183e4a"/>
+    <path d="M0 351H1200V420H0Z" fill="#102e3b"/>
 
-  <!-- 背景 -->
-  <rect width="1200" height="360" rx="24" fill="#05070d"/>
+    <g font-family="Inter, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif">
+      <g font-weight="750" font-size="108" letter-spacing="-2.7">
+        <text x="49" y="131" fill="#f6f0df">Satellite</text>
+        <text x="49" y="231" fill="#edbb70">Hunter</text>
+      </g>
+      <text x="57" y="292" font-size="31" font-weight="600" fill="#b7cec9">Ground station simulator</text>
+      <text x="57" y="395" font-size="22" font-weight="600" fill="#f6f0df">ISS 25544   ·   Beijing   ·   2026-11-01 UTC</text>
+    </g>
 
-  <!-- 星点（克制的非必要装饰） -->
-  <g fill="#8b98ab">
-    <circle cx="640" cy="52" r="1.2" opacity=".30"/>
-    <circle cx="700" cy="128" r="1.5" opacity=".22"/>
-    <circle cx="760" cy="42" r="1.1" opacity=".40"/>
-    <circle cx="880" cy="70" r="1.4" opacity=".25"/>
-    <circle cx="1040" cy="46" r="1.2" opacity=".38"/>
-    <circle cx="1120" cy="120" r="1.5" opacity=".20"/>
-    <circle cx="1160" cy="66" r="1.1" opacity=".34"/>
-    <circle cx="905" cy="130" r="1.0" opacity=".30"/>
-    <circle cx="585" cy="200" r="1.2" opacity=".22"/>
-    <circle cx="1105" cy="260" r="1.1" opacity=".28"/>
-  </g>
+    <g id="dish" stroke-linejoin="round">
+      <path d="M535 245 494 336H569L547 245Z" fill="#28565f"/>
+      <path d="M531 245 512 336H537L542 245Z" fill="#b7cec9"/>
+      <path d="M531 274 550 330M511 327 550 296 526 274" fill="none" stroke="#091c29" stroke-width="4"/>
+      <path d="M482 333H580V342H482Z" fill="#b7cec9"/>
+      <path d="M469 342H591V351H469Z" fill="#28565f"/>
+      <g transform="translate(588 223) rotate(65)">
+        <path d="M-34 40H34L18 69H-18Z" fill="#28565f"/>
+        <path d="M-111 0Q0 132 111 0Z" fill="#b7cec9"/>
+        <path d="M-111 0Q0 94 111 0Q0 132-111 0Z" fill="#28565f"/>
+        <path d="M-81 0Q-51 45 0 63M-41 0Q-24 43 0 63M0 0V63M41 0Q24 43 0 63M81 0Q51 45 0 63"
+              stroke="#091c29" stroke-width="2" opacity=".45" fill="none"/>
+        <ellipse rx="111" ry="24" fill="#f6f0df"/>
+        <ellipse rx="105" ry="19" fill="#b7cec9"/>
+        <path d="M-89 2 0-83 89 2M0-83V18" stroke="#f6f0df" stroke-width="4" fill="none"/>
+        <path d="M-9-90H9L14-73H-14Z" fill="#edbb70"/>
+        <path d="M-5-98H5V-91H-5Z" fill="#f6f0df"/>
+      </g>
+      <circle cx="535" cy="248" r="15" fill="#f6f0df"/>
+      <circle cx="535" cy="248" r="9" fill="#23515a"/>
+      <circle cx="535" cy="248" r="4" fill="#edbb70"/>
+      <path d="M688 176 844 113" stroke="#edbb70" stroke-width="3" stroke-dasharray="6 9"/>
+    </g>
 
-  <!-- 轨道 -->
-  <g fill="none">
-    <circle cx="940" cy="470" r="330" stroke="#243247" stroke-width="1.5"/>
-    <circle cx="940" cy="470" r="390" stroke="#1c2736" stroke-width="1.5" stroke-dasharray="4 7"/>
-    <path d="M 805 169 A 330 330 0 0 1 1150 215" stroke="#22d3ee" stroke-width="2" opacity=".75"/>
-  </g>
+    <g id="iss" transform="translate(880 99) rotate(-11) skewX(-9) scale(.92 .74)">
+      <use xlink:href="#arrays"/>
+      <use xlink:href="#arrays" transform="scale(1 -1)"/>
+      <path d="M-135-5H135V5H-135Z" fill="#b7cec9"/>
+      <path d="M-135 3H135M-95-5V5M-85-5V5M85-5V5M95-5V5" stroke="#28565f" stroke-width="3"/>
+      <path d="M-44-41H-25V38H-44ZM25-41H44V38H25Z" fill="#b7cec9"/>
+      <path d="M-44-30H-25M-44-17H-25M-44 12H-25M-44 25H-25M25-30H44M25-17H44M25 12H44M25 25H44"
+            stroke="#28565f" stroke-width="2"/>
+      <path d="M-5-52H5V-42L10-37V-15L15-10V11L8 16V38L5 44V57H-5V44L-8 38V16L-15 11V-10L-10-15V-37L-5-42Z"
+            fill="#f6f0df" stroke="#091c29" stroke-width="2"/>
+      <path d="M-8-28H8M-9-13H9M-15 0H15M-9 16H9M-7 33H7" stroke="#28565f" stroke-width="3"/>
+      <rect x="-21" y="22" width="42" height="9" rx="3" fill="#f6f0df"/>
+      <rect x="-7" y="-7" width="14" height="14" rx="3" fill="#edbb70"/>
+    </g>
 
-  <!-- 地球 -->
-  <circle cx="940" cy="470" r="260" fill="#0b1220" stroke="#243247" stroke-width="1.5"/>
-  <circle cx="940" cy="470" r="205" fill="none" stroke="#1c2736" stroke-width="1" stroke-dasharray="3 6" opacity=".55"/>
-
-  <!-- 覆盖圈 -->
-  <g clip-path="url(#earth-clip)">
-    <circle cx="860" cy="223" r="140" fill="none" stroke="#4ade80" stroke-width="1.5" stroke-dasharray="5 7" opacity=".38"/>
-    <circle cx="860" cy="223" r="92" fill="#4ade80" opacity=".05"/>
-  </g>
-
-  <!-- 地面站 -->
-  <g>
-    <circle cx="860" cy="223" r="7" fill="#05070d" stroke="#4ade80" stroke-width="2"/>
-    <circle cx="860" cy="223" r="2.6" fill="#4ade80"/>
-    <text x="884" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#8b98ab">GROUND STATION</text>
-  </g>
-
-  <!-- 卫星（主） -->
-  <g transform="translate(805 169) rotate(20)">
-    <rect x="-6" y="-6" width="12" height="12" rx="2" fill="#22d3ee"/>
-    <rect x="-24" y="-2.5" width="14" height="5" rx="1.5" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".8"/>
-    <rect x="10" y="-2.5" width="14" height="5" rx="1.5" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".8"/>
-  </g>
-
-  <!-- 卫星（次） -->
-  <circle cx="1008" cy="86" r="3.2" fill="#8b98ab" opacity=".85"/>
-
-  <!-- 过境链路 -->
-  <line x1="805" y1="169" x2="860" y2="223" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="3 5" opacity=".7"/>
-
-  <!-- 倒计时 -->
-  <g>
-    <rect x="950" y="118" width="112" height="32" rx="16" fill="#0c1016" stroke="#22d3ee" stroke-width="1" opacity=".9"/>
-    <text x="1006" y="140" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" fill="#22d3ee">T-04:32</text>
-  </g>
-
-  <!-- 标题区 -->
-  <g transform="translate(64 0)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif">
-    <text x="0" y="86" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" letter-spacing="3" fill="#22d3ee" opacity=".9">REAL ORBITS · REAL PHYSICS</text>
-    <text x="0" y="146" font-size="48" font-weight="700" fill="#e8eef6">Satellite Hunter</text>
-    <text x="0" y="192" font-size="26" fill="#e8eef6" opacity=".92">Track real satellites from the ground</text>
-    <text x="0" y="234" font-size="20" fill="#8b98ab">Real SGP4 orbits, pass forecasts, link budgets,</text>
-    <text x="0" y="262" font-size="20" fill="#8b98ab">and SatDump decoding — no radio hardware required.</text>
-
-    <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="17">
-      <rect x="0" y="290" width="110" height="30" rx="15" fill="#0c1016" stroke="#243247"/>
-      <text x="55" y="311" text-anchor="middle" fill="#8b98ab">FastAPI</text>
-      <rect x="122" y="290" width="176" height="30" rx="15" fill="#0c1016" stroke="#243247"/>
-      <text x="210" y="311" text-anchor="middle" fill="#8b98ab">React·Three.js</text>
-      <rect x="310" y="290" width="84" height="30" rx="15" fill="#0c1016" stroke="#243247"/>
-      <text x="352" y="311" text-anchor="middle" fill="#8b98ab">SGP4</text>
-      <rect x="406" y="290" width="132" height="30" rx="15" fill="#0c1016" stroke="#243247"/>
-      <text x="472" y="311" text-anchor="middle" fill="#8b98ab">CelesTrak</text>
+    <g id="elevation" stroke-linecap="round" stroke-linejoin="round">
+      <use xlink:href="#pass" fill="#183e4a"/>
+      <path d="M720 335H1120M919 190V335" stroke="#b7cec9" opacity=".55" stroke-width="2" stroke-dasharray="4 8"/>
+      <use xlink:href="#pass" fill="none" stroke="#83d7b2" stroke-width="5"/>
+      <g stroke="#091c29" stroke-width="4">
+        <circle cx="720" cy="335" r="9" fill="#83d7b2"/>
+        <circle cx="919" cy="190" r="10" fill="#edbb70"/>
+        <circle cx="1120" cy="335" r="9" fill="#83d7b2"/>
+      </g>
+      <g font-family="Consolas, 'SFMono-Regular', monospace" font-weight="700">
+        <text x="957" y="203" font-size="36" fill="#edbb70">49.6°</text>
+        <g fill="#b7cec9" font-size="22" text-anchor="middle">
+          <text x="720" y="310">AOS</text>
+          <text x="1120" y="310">LOS</text>
+          <text x="720" y="395">14:26:43</text>
+          <text x="919" y="395" fill="#edbb70">14:30:52</text>
+          <text x="1120" y="395">14:35:04</text>
+        </g>
+      </g>
     </g>
   </g>
 </svg>
