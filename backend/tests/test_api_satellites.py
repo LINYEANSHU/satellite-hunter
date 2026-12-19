@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -101,16 +101,23 @@ def test_satellite_track(client, fake_stations_group):
 
 
 def test_satellite_passes_with_coords(client, fake_stations_group):
+    start = datetime.fromisoformat("2026-11-27T05:30:00Z")
+    end = start + timedelta(hours=48)
     r = client.get(
         "/api/satellites/25544/passes",
-        params={"lat": 39.9, "lon": 116.4, "hours": 48, "min_el": 5, "at": "2026-11-27T05:30:00Z"},
+        params={"lat": 39.9, "lon": 116.4, "hours": 48, "min_el": 5, "at": start.isoformat()},
     )
     assert r.status_code == 200
     passes = r.json()["passes"]
-    assert len(passes) >= 1
+    # 窗口开始时 ISS 已经过峰，截取的第一段中最高点就在窗口起点。
+    assert len(passes) > 1
+    assert datetime.fromisoformat(passes[0]["aos"]) == start
+    assert datetime.fromisoformat(passes[0]["tca"]) == start
     for p in passes:
         aos, tca, los = (datetime.fromisoformat(p[key]) for key in ("aos", "tca", "los"))
-        assert aos < tca < los
+        assert start <= aos < los <= end
+        assert aos < tca or aos == tca == start
+        assert tca < los or tca == los == end
         assert p["max_elevation_deg"] >= 5
 
 

@@ -1,7 +1,9 @@
 """过境预测与传播器测试。"""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -33,6 +35,55 @@ START = datetime(2026, 10, 10, 0, 0, 0)
 @pytest.fixture()
 def iss_sat():
     return satrec_from_omm(ISS_OMM)
+
+
+@pytest.fixture()
+def fengyun_2h():
+    seed = Path(__file__).resolve().parents[1] / "app/data/orbit_seed/weather.json"
+    records = json.loads(seed.read_text(encoding="utf-8"))["records"]
+    return satrec_from_omm(next(r for r in records if int(r["NORAD_CAT_ID"]) == 43491))
+
+
+def test_continuously_visible_satellite_uses_highest_daily_peak(fengyun_2h):
+    start = datetime(2026, 11, 25)
+    end = start + timedelta(hours=72)
+    predicted = passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end)
+    assert len(predicted) == 1
+    p = predicted[0]
+    assert (p.aos, p.los) == (start, end)
+    # 独立密采样验证三个日峰中最高的是第三天，不能只在第二天附近细化。
+    times = np.arange(0.0, 72 * 3600 + 1, 60.0)
+    el, _ = passes_mod._elevation_series(fengyun_2h, tf.geodetic_to_ecef(*BEIJING), times, *tf.jday_utc(start))
+    sampled_tca = start + timedelta(seconds=float(times[el.argmax()]))
+    assert abs((p.tca - sampled_tca).total_seconds()) <= 30
+    assert abs((p.tca - datetime(2026, 11, 27, 1, 31, 40)).total_seconds()) < 3
+    assert p.max_elevation_deg == pytest.approx(33.150593, abs=1e-6)
+    assert p.max_elevation_deg >= el.max()
+    assert passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end, max_passes=1) == predicted
+
+
+def test_valley_on_shared_scan_endpoint_is_not_missed(fengyun_2h):
+    # 第 256 个采样落在 13:24 的谷底。漏掉它会选择前一日的峰或错误地取窗口末端。
+    start = datetime(2026, 11, 26, 0, 36)
+    end = start + timedelta(hours=25)
+    full = passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end, coarse_step_s=180)
+    first = passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end, coarse_step_s=180, max_passes=1)
+    assert len(first) == 1 and first == full
+    assert abs((first[0].tca - datetime(2026, 11, 27, 1, 31, 40)).total_seconds()) < 3
+
+
+def test_clipped_pass_peak_can_be_either_window_endpoint(fengyun_2h):
+    start = datetime(2026, 11, 25, 1, 51)
+    end = datetime(2026, 11, 25, 12)
+    descending, = passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end)
+    assert descending.tca == start
+    assert descending.tca_azimuth_deg == descending.aos_azimuth_deg
+
+    start = datetime(2026, 11, 25)
+    end = datetime(2026, 11, 27, 1, 24, 13)
+    rising, = passes_mod.predict_passes(fengyun_2h, 43491, *BEIJING, start, end)
+    assert rising.tca == end
+    assert rising.tca_azimuth_deg == rising.los_azimuth_deg
 
 
 def test_predict_passes_basic(iss_sat):

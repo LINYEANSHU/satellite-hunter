@@ -9,12 +9,16 @@ import { useThree } from '@react-three/fiber'
  */
 type FrameCallback = () => boolean | void
 const callbacks = new Set<FrameCallback>()
+// React 提交可移除轨迹和选中标记，即使剩下的图层都没有动画也需要重画一次。
+let layerRevision = 0
 
 export function useFrameCallback(cb: FrameCallback) {
   useEffect(() => {
     callbacks.add(cb)
+    layerRevision++
     return () => {
       callbacks.delete(cb)
+      layerRevision++
     }
   })
 }
@@ -31,12 +35,13 @@ export default function FrameDriver({ hz = 20 }: { hz?: number }) {
     const lastCamera = camera.matrixWorld.clone()
     const lastProjection = camera.projectionMatrix.clone()
     let idleDeadline = 0
+    let drawnRevision = -1
     let width = 0
     let height = 0
 
     const tick = () => {
       if (document.hidden) return
-      let changed = false
+      let changed = drawnRevision !== layerRevision
       if (unmounted) return
       callbacks.forEach((fn) => {
         try {
@@ -52,6 +57,7 @@ export default function FrameDriver({ hz = 20 }: { hz?: number }) {
         && lastCamera.equals(camera.matrixWorld) && lastProjection.equals(camera.projectionMatrix)) return
       lastCamera.copy(camera.matrixWorld)
       lastProjection.copy(camera.projectionMatrix)
+      drawnRevision = layerRevision
       width = canvas.width
       height = canvas.height
       idleDeadline = time + 500

@@ -1,7 +1,8 @@
 """过境预测：粗扫描 + 二分细化，输出 AOS/LOS/TCA/最大仰角/方位角。
 
 算法：以 coarse_step（默认 30s）扫描仰角曲线，检测仰角越过 min_el 的
-区间边界，再用二分法将边界细化到 1 秒内，区间内部用黄金分割搜索求最大仰角。
+区间边界，再用二分法将边界细化到 1 秒内。按可见区间内的谷底分段，
+用黄金分割搜索逐峰细化，并与预测窗口端点比较。
 """
 from __future__ import annotations
 
@@ -135,7 +136,7 @@ def _bisect_cross(observe, t_lo_s: float, t_hi_s: float, min_el: float, rising: 
 
 
 def _max_elevation(observe, t_aos_s: float, t_los_s: float) -> tuple[float, float, float]:
-    """区间内最大仰角与对应时刻。返回 (t, max_el, az)。
+    """单峰区间内最大仰角与对应时刻。返回 (t, max_el, az)。
 
     黄金分割搜索每轮复用一个探测值。30 轮将 ≤20min 的搜索区间收窄至 1ms 以内。
     """
@@ -186,6 +187,8 @@ def predict_passes(
     steps = math.ceil(total_s / coarse_step_s)
     passes: list[Pass] = []
     seg_start = None
+    valleys: list[float] = []
+    previous_sin = -math.inf
     # 任务规划只需下一次匹配过境。分段传播，保留相邻段的公共端点和未结束的过境。
     batch = 256 if max_passes == 1 else 8192
     for offset in range(0, steps, batch):
@@ -194,10 +197,26 @@ def predict_passes(
         topoc, err = _topocentric_series(sat, station_ecef, grid)
         up = np.einsum("i,ij->j", enu[2], topoc)
         ranges = np.sqrt(np.einsum("ij,ij->j", topoc, topoc))
-        visible = (err == 0) & (up >= min_sin * ranges)
+        sin_el = up / ranges
+        visible = (err == 0) & (sin_el >= min_sin)
         if offset == 0 and visible[0] and peak_elevation_range is None:
             seg_start = 0.0
-        for k in np.flatnonzero(visible[:-1] != visible[1:]):
+        # 高轨卫星可能连续可见数日。把谷底与升落边界按时间顺序一起处理，
+        # 只在谷底切分极值搜索区间，不把一次过境拆成多个任务。
+        events = visible[:-1] != visible[1:]
+        events[1:] |= (
+            visible[:-2] & visible[1:-1] & visible[2:]
+            & (sin_el[:-2] > sin_el[1:-1]) & (sin_el[1:-1] <= sin_el[2:])
+        )
+        # 公共端点的左邻点来自上一批，右邻点来自本批。
+        if visible[0] and visible[1] and previous_sin > sin_el[0] <= sin_el[1]:
+            events[0] = True
+        previous_sin = float(sin_el[-2]) if visible[-2] else -math.inf
+        for k in np.flatnonzero(events):
+            if visible[k] and visible[k + 1]:
+                if seg_start is not None:
+                    valleys.append(float(chunk[k]))
+                continue
             rising = bool(visible[k + 1])
             if not rising and seg_start is None:
                 continue
@@ -205,23 +224,36 @@ def predict_passes(
             if rising:
                 seg_start = edge
             else:
-                _emit(passes, observe, satellite_id, start, seg_start, edge, min_elevation_deg, peak_elevation_range)
+                _emit(passes, observe, satellite_id, start, seg_start, edge, min_elevation_deg,
+                      valleys, peak_elevation_range)
                 seg_start = None
+                valleys.clear()
                 if len(passes) >= max_passes:
                     return passes
     if seg_start is not None and peak_elevation_range is None:
-        _emit(passes, observe, satellite_id, start, seg_start, total_s, min_elevation_deg)
+        _emit(passes, observe, satellite_id, start, seg_start, total_s, min_elevation_deg, valleys)
 
     return passes
 
 
 def _emit(
-    passes, observe, satellite_id, start_dt, t_aos_s, t_los_s, min_el,
+    passes, observe, satellite_id, start_dt, t_aos_s, t_los_s, min_el, valleys: list[float],
     peak_elevation_range: tuple[float, float] | None = None,
 ):
     if t_los_s - t_aos_s < 10.0:  # 过短（低于 10 秒）不作为有效过境
         return
-    t_tca_s, max_el, az_tca = _max_elevation(observe, t_aos_s, t_los_s)
+    # 窗口可能从下降段开始，或在上升段结束；此时最高点可以恰好是端点。
+    aos_el, aos_az = observe(t_aos_s)
+    los_el, los_az = observe(t_los_s)
+    t_tca_s, max_el, az_tca = t_aos_s, aos_el, aos_az
+    lo = t_aos_s
+    for hi in (*valleys, t_los_s):
+        t, el, az = _max_elevation(observe, lo, hi)
+        if el > max_el:
+            t_tca_s, max_el, az_tca = t, el, az
+        lo = hi
+    if los_el > max_el:
+        t_tca_s, max_el, az_tca = t_los_s, los_el, los_az
     if peak_elevation_range is not None and not peak_elevation_range[0] <= max_el <= peak_elevation_range[1]:
         return
 
@@ -232,8 +264,8 @@ def _emit(
             los=start_dt + timedelta(seconds=t_los_s),
             tca=start_dt + timedelta(seconds=t_tca_s),
             max_elevation_deg=max_el,
-            aos_azimuth_deg=observe(t_aos_s)[1],
-            los_azimuth_deg=observe(t_los_s)[1],
+            aos_azimuth_deg=aos_az,
+            los_azimuth_deg=los_az,
             tca_azimuth_deg=az_tca,
             duration_s=t_los_s - t_aos_s,
             min_elevation_deg=min_el,
