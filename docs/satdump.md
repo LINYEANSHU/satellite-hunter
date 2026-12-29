@@ -10,8 +10,8 @@ SatDump 是开源卫星信号解码套件（GPL-3.0）。本项目以**独立进
 - 适配层（pipeline 探测 / 参数白名单 / 任务队列 / 日志 / 取消 / 结果解析）
   已完成并通过自动化测试（使用 mock 可执行文件替代外部进程，详见
   `backend/tests/test_satdump_adapter.py`）。
-- 开发环境 WSL2 Ubuntu-24.04 的 sudo 需要密码，无法由 Agent 静默安装；
-  **真实 SatDump 解码验证待用户安装后执行**（下方步骤完全兼容）。
+- Linux / WSL2 环境通过 `sudo apt` 安装时需要交互式授权，不支持自动静默安装；
+  **真实 SatDump 解码验证需在手动安装后执行**（下方步骤完全兼容）。
 
 ## Windows 安装（推荐）
 
